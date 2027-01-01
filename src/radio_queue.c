@@ -8,11 +8,11 @@
 #include "radio.h"
 
 #define SEND_ATTEMPTS 3
-#define RETRY_DELAY_MS 100
+#define RETRY_DELAY_MS 1100 // longer than INIT_RETRY_MS in radio.c so every retry gets a chance to reopen the radio
 #define MESSAGE_HEADER 5 // content type (1) + length (4) stored in front of each message
 #define CONTENT_TYPES 4
 #define RAW_FRAME 0xFF   // message type for an already framed packet (a resend), sent as is
-#define HISTORY_SIZE 600 // sent packets kept for arq resends, ~2.5 photos worth of ssdv
+#define HISTORY_SIZE 600 // packets kept for arq resends, ~2.5 photos worth of ssdv
 
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t has_data = PTHREAD_COND_INITIALIZER;
@@ -130,19 +130,18 @@ static void *tx_thread(void *arg)
         if (attempts > 1) stats.packets_retried += (uint32_t)(attempts - 1);
         if (sent == 0) {
             stats.packets_sent++;
-            if (framed) {
-                stats.packets_resent++;
-            } else { // remember it in case the ground asks for it again
-                sent_packet_t *slot = &history[history_next];
-                history_next = (history_next + 1) % HISTORY_SIZE;
-                slot->used = 1;
-                slot->apid = (uint16_t)(((packet[0] & 0x07) << 8) | packet[1]);
-                slot->sequence = seq;
-                slot->length = packet_length;
-                memcpy(slot->packet, packet, packet_length);
-            }
+            if (framed) stats.packets_resent++;
         } else {
             stats.packets_dropped++;
+        }
+        if (!framed && attempts > 0) { // remember failed ones too, those are what the ground will ask for
+            sent_packet_t *slot = &history[history_next];
+            history_next = (history_next + 1) % HISTORY_SIZE;
+            slot->used = 1;
+            slot->apid = (uint16_t)(((packet[0] & 0x07) << 8) | packet[1]);
+            slot->sequence = seq;
+            slot->length = packet_length;
+            memcpy(slot->packet, packet, packet_length);
         }
         pthread_mutex_unlock(&lock);
     }
