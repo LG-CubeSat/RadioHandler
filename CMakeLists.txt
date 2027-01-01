@@ -55,7 +55,9 @@ if(APPLE OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND
              PIGPIOD_IF2_INCLUDE_DIR AND PIGPIOD_IF2_LIBRARY))
     add_library(RadioHandler STATIC
         src/radio.c
+        src/radio_e22.c
         include/radio.h
+        include/radio_driver.h
     )
     add_library(RadioHandler::RadioHandler ALIAS RadioHandler)
 
@@ -83,6 +85,12 @@ endif()
 
 if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     include(CTest)
+endif()
+if(BUILD_TESTING AND CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+    add_executable(radio_queue_test tests/radio_queue_test.c)
+    target_link_libraries(radio_queue_test PRIVATE RadioHandler_common)
+    add_test(NAME radio_queue_test COMMAND radio_queue_test)
+    set_tests_properties(radio_queue_test PROPERTIES TIMEOUT 30)
 endif()
 if(BUILD_TESTING AND APPLE AND CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
     add_executable(radio_serial_test tests/radio_serial_test.c)

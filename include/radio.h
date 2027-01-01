@@ -32,7 +32,7 @@ int radio_receive(uint8_t *buffer, uint16_t max_length);
    -1 = error or packet bigger than max_length */
 int radio_receive_packet(uint8_t *packet, uint16_t max_length);
 
-/* arq: send a recently sent packet again, byte for byte, same sequence count.
+/* arq: send a recent packet again (even one that failed to send), byte for byte, same sequence count.
    apid is the ccsds apid (e.g. LG_CCSDS_APID_SSDV). 0 = queued, -1 = too old or never sent */
 int radio_resend(uint16_t apid, uint16_t sequence_count);
 
